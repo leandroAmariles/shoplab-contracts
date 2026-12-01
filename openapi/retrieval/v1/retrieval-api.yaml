@@ -111,7 +111,7 @@ paths:
   /api/knowledge/search:
     get:
       tags: [KnowledgeSearch]
-      summary: Search knowledge base chunks by semantic similarity
+      summary: Search knowledge base or catalog chunks by semantic similarity with optional metadata filters
       operationId: searchKnowledge
       parameters:
         - name: query
@@ -127,15 +127,63 @@ paths:
           schema:
             type: integer
             minimum: 1
+        - name: sourceType
+          in: query
+          required: false
+          description: Chunk origin discriminator (defaults to KNOWLEDGE when omitted, or PRODUCT).
+          schema:
+            type: string
+            enum: [KNOWLEDGE, PRODUCT]
+        - name: topics
+          in: query
+          required: false
+          description: Optional KB topic allowlist when sourceType is KNOWLEDGE (shipping, returns, warranty, payments, privacy).
+          schema:
+            type: array
+            items:
+              type: string
+        - name: documentType
+          in: query
+          required: false
+          description: Optional KB document type when sourceType is KNOWLEDGE (policy or faq).
+          schema:
+            type: string
+            enum: [policy, faq]
+        - name: category
+          in: query
+          required: false
+          description: Optional product category filter when sourceType is PRODUCT (matches category or category_en).
+          schema:
+            type: string
+        - name: minPrice
+          in: query
+          required: false
+          description: Optional minimum reference price filter when sourceType is PRODUCT (>= 0).
+          schema:
+            type: number
+            minimum: 0
+        - name: maxPrice
+          in: query
+          required: false
+          description: Optional maximum reference price filter when sourceType is PRODUCT (>= 0).
+          schema:
+            type: number
+            minimum: 0
+        - name: inStock
+          in: query
+          required: false
+          description: Optional stock availability filter when sourceType is PRODUCT.
+          schema:
+            type: boolean
       responses:
         '200':
-          description: Ranked knowledge chunks matching the query.
+          description: Ranked chunks matching the query and optional metadata filters.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/KnowledgeSearchResponse'
         '422':
-          description: Search query is missing or blank (SLHD_RETR_00009).
+          description: Search query is missing or blank (SLHD_RETR_00009), or metadata filter parameters are invalid (SLHD_RETR_00014).
           content:
             application/json:
               schema:
@@ -162,7 +210,7 @@ paths:
   /api/knowledge/products/search:
     get:
       tags: [CatalogProducts]
-      summary: Search catalog products by natural language semantic similarity
+      summary: Search catalog products by natural language semantic similarity with optional metadata filters
       operationId: searchProducts
       parameters:
         - name: query
@@ -179,15 +227,41 @@ paths:
             type: integer
             minimum: 1
             maximum: 50
+        - name: category
+          in: query
+          required: false
+          description: Optional product category filter (matches category or category_en).
+          schema:
+            type: string
+        - name: minPrice
+          in: query
+          required: false
+          description: Optional minimum reference price filter (>= 0).
+          schema:
+            type: number
+            minimum: 0
+        - name: maxPrice
+          in: query
+          required: false
+          description: Optional maximum reference price filter (>= 0).
+          schema:
+            type: number
+            minimum: 0
+        - name: inStock
+          in: query
+          required: false
+          description: Optional stock availability filter.
+          schema:
+            type: boolean
       responses:
         '200':
-          description: Ranked catalog products matching the query.
+          description: Ranked catalog products matching the query and optional metadata filters.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProductSearchResponse'
         '422':
-          description: Search query is missing or blank, or limit is out of range (SLHD_RETR_00009).
+          description: Search query is missing or blank, limit is out of range (SLHD_RETR_00009), or metadata filter parameters are invalid (SLHD_RETR_00014).
           content:
             application/json:
               schema:

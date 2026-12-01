@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/leandroAmariles/shoplab-contracts/compare/v1.6.0...v1.7.0) (2026-12-01)
+
+
+### Features
+
+* **openapi:** [LAB-36] add optional metadata filters to the knowledge search endpoints ([#25](https://github.com/leandroAmariles/shoplab-contracts/issues/25)) ([5690b3f](https://github.com/leandroAmariles/shoplab-contracts/commit/5690b3f7a323dbf268da10b7708e1dc30dfcdd89))
+
 ## [1.6.0](https://github.com/leandroAmariles/shoplab-contracts/compare/v1.5.0...v1.6.0) (2026-12-01)
 
 

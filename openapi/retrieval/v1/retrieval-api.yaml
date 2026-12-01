@@ -18,6 +18,8 @@ tags:
     description: Knowledge base document upload and inventory
   - name: KnowledgeSearch
     description: Semantic chunk search
+  - name: CatalogProducts
+    description: Semantic product search and catalog indexing synchronization
 
 paths:
   /api/documents:
@@ -157,6 +159,123 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiErrorResponse'
 
+  /api/knowledge/products/search:
+    get:
+      tags: [CatalogProducts]
+      summary: Search catalog products by natural language semantic similarity
+      operationId: searchProducts
+      parameters:
+        - name: query
+          in: query
+          required: false
+          description: Natural language search query. Missing or blank values fail with 422 SLHD_RETR_00009.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of products to return (1..50).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: Ranked catalog products matching the query.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductSearchResponse'
+        '422':
+          description: Search query is missing or blank, or limit is out of range (SLHD_RETR_00009).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '429':
+          description: Embedding usage budget exceeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '502':
+          description: Embedding model failure or dimension mismatch.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '503':
+          description: Embedding service or database unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/knowledge/catalog/sync:
+    post:
+      tags: [CatalogProducts]
+      summary: Trigger asynchronous synchronization and indexing of the product catalog
+      operationId: triggerCatalogSync
+      parameters:
+        - name: force
+          in: query
+          required: false
+          description: Recompute embeddings for all products even when content and model did not change.
+          schema:
+            type: boolean
+            default: false
+        - name: maxProducts
+          in: query
+          required: false
+          description: Optional cap on products read from catalog-service (for local/CI smoke tests).
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '202':
+          description: Catalog synchronization accepted and running asynchronously.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogSyncStatusResponse'
+        '409':
+          description: A catalog synchronization is already running (SLHD_RETR_00012).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '422':
+          description: Invalid synchronization parameters (SLHD_RETR_00013).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '503':
+          description: Database unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/knowledge/catalog/sync/status:
+    get:
+      tags: [CatalogProducts]
+      summary: Get the latest catalog synchronization status and counters
+      operationId: getCatalogSyncStatus
+      responses:
+        '200':
+          description: Latest catalog synchronization status (or IDLE when never executed).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogSyncStatusResponse'
+        '503':
+          description: Database unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
 components:
   schemas:
     ApiErrorResponse:
@@ -253,3 +372,91 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/KnowledgeSearchHitResponse'
+
+    ProductSearchHitResponse:
+      type: object
+      required: [productId, content, score, stock, inStock]
+      properties:
+        productId:
+          type: string
+          example: 1e9e8ef04dbcff4541ed26657ea517e5
+        content:
+          type: string
+        score:
+          type: number
+          format: double
+        category:
+          type: [string, 'null']
+          example: fashion_calcados
+        categoryEn:
+          type: [string, 'null']
+          example: fashion_shoes
+        referencePrice:
+          type: [number, 'null']
+          format: double
+          example: 129.90
+        stock:
+          type: integer
+          minimum: 0
+          example: 42
+        inStock:
+          type: boolean
+          example: true
+
+    ProductSearchResponse:
+      type: object
+      required: [model, results]
+      properties:
+        model:
+          type: string
+          example: bge-m3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductSearchHitResponse'
+
+    CatalogSyncState:
+      type: string
+      enum: [IDLE, RUNNING, COMPLETED, FAILED]
+
+    CatalogSyncStatusResponse:
+      type: object
+      required: [status, forceReindex, productsRead, indexedCount, unchangedCount, deletedCount, failedCount]
+      properties:
+        runId:
+          type: [string, 'null']
+          format: uuid
+        status:
+          $ref: '#/components/schemas/CatalogSyncState'
+        embeddingModel:
+          type: [string, 'null']
+          example: bge-m3
+        forceReindex:
+          type: boolean
+        maxProducts:
+          type: [integer, 'null']
+        productsRead:
+          type: integer
+          minimum: 0
+        indexedCount:
+          type: integer
+          minimum: 0
+        unchangedCount:
+          type: integer
+          minimum: 0
+        deletedCount:
+          type: integer
+          minimum: 0
+        failedCount:
+          type: integer
+          minimum: 0
+        errorCode:
+          type: [string, 'null']
+        errorDetail:
+          type: [string, 'null']
+        startedAt:
+          type: [string, 'null']
+          format: date-time
+        finishedAt:
+          type: [string, 'null']
+          format: date-time

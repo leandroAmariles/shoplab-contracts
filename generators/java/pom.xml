@@ -221,6 +221,33 @@
                         </configuration>
                     </execution>
                     <execution>
+                        <!-- HTTP interface of the catalog products API consumed by retrieval-service (LAB-34). -->
+                        <id>generate-catalog-client</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <inputSpec>../../openapi/catalog/v1/catalog-api.yaml</inputSpec>
+                            <generatorName>spring</generatorName>
+                            <library>spring-http-interface</library>
+                            <generateModels>false</generateModels>
+                            <generateSupportingFiles>false</generateSupportingFiles>
+                            <generateApiTests>false</generateApiTests>
+                            <generateApiDocumentation>false</generateApiDocumentation>
+                            <apisToGenerate>Products</apisToGenerate>
+                            <apiPackage>com.shoplab.contracts.catalog.client</apiPackage>
+                            <modelPackage>com.shoplab.contracts.catalog.model</modelPackage>
+                            <configOptions>
+                                <reactive>true</reactive>
+                                <useTags>true</useTags>
+                                <useSpringBoot3>true</useSpringBoot3>
+                                <useJakartaEe>true</useJakartaEe>
+                                <openApiNullable>false</openApiNullable>
+                                <hideGenerationTimestamp>true</hideGenerationTimestamp>
+                            </configOptions>
+                        </configuration>
+                    </execution>
+                    <execution>
                         <id>generate-eval-dto</id>
                         <goals>
                             <goal>generate</goal>

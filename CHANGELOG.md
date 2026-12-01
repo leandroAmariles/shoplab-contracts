@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/leandroAmariles/shoplab-contracts/compare/v1.5.0...v1.6.0) (2026-12-01)
+
+
+### Features
+
+* **catalog:** [LAB-34] add natural language search and synchronization endpoints for catalog products ([#23](https://github.com/leandroAmariles/shoplab-contracts/issues/23)) ([f73fdb5](https://github.com/leandroAmariles/shoplab-contracts/commit/f73fdb5ec0e44828ea2d3351e18054866cb0f717))
+
 ## [1.5.0](https://github.com/leandroAmariles/shoplab-contracts/compare/v1.4.0...v1.5.0) (2026-11-26)
 
 

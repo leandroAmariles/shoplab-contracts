@@ -358,6 +358,9 @@ components:
           type: [array, 'null']
           items:
             type: integer
+        search_mode:
+          type: [string, 'null']
+          enum: [vector, hybrid, null]
 
     ResultRequest:
       type: object
@@ -645,6 +648,9 @@ components:
           type: [array, 'null']
           items:
             type: integer
+        search_mode:
+          type: [string, 'null']
+          enum: [vector, hybrid, null]
 
     RunDetailHeaderResponse:
       type: object

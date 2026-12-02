@@ -175,6 +175,15 @@ paths:
           description: Optional stock availability filter when sourceType is PRODUCT.
           schema:
             type: boolean
+        - name: searchMode
+          in: query
+          required: false
+          description: >-
+            Retrieval strategy. When omitted it is VECTOR, which is the cosine similarity search; HYBRID also runs a full-text search
+            and fuses both rankings with Reciprocal Rank Fusion. Any other value fails with 422 SLHD_RETR_00015.
+          schema:
+            type: string
+            enum: [VECTOR, HYBRID]
       responses:
         '200':
           description: Ranked chunks matching the query and optional metadata filters.
@@ -183,7 +192,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/KnowledgeSearchResponse'
         '422':
-          description: Search query is missing or blank (SLHD_RETR_00009), or metadata filter parameters are invalid (SLHD_RETR_00014).
+          description: Search query is missing or blank (SLHD_RETR_00009), metadata filter parameters are invalid (SLHD_RETR_00014), or searchMode is unknown (SLHD_RETR_00015).
           content:
             application/json:
               schema:
@@ -253,6 +262,15 @@ paths:
           description: Optional stock availability filter.
           schema:
             type: boolean
+        - name: searchMode
+          in: query
+          required: false
+          description: >-
+            Retrieval strategy. When omitted it is VECTOR, which is the cosine similarity search; HYBRID also runs a full-text search
+            and fuses both rankings with Reciprocal Rank Fusion. Any other value fails with 422 SLHD_RETR_00015.
+          schema:
+            type: string
+            enum: [VECTOR, HYBRID]
       responses:
         '200':
           description: Ranked catalog products matching the query and optional metadata filters.
@@ -261,7 +279,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProductSearchResponse'
         '422':
-          description: Search query is missing or blank, limit is out of range (SLHD_RETR_00009), or metadata filter parameters are invalid (SLHD_RETR_00014).
+          description: Search query is missing or blank, limit is out of range (SLHD_RETR_00009), metadata filter parameters are invalid (SLHD_RETR_00014), or searchMode is unknown (SLHD_RETR_00015).
           content:
             application/json:
               schema:
@@ -432,8 +450,28 @@ components:
         score:
           type: number
           format: double
+          description: >-
+            Cosine similarity with the query. With degraded=true and an EMBEDDING_* reason there is no query vector
+            and the value is 0.0: check degraded before interpreting it.
         text:
           type: string
+        fusedScore:
+          type: number
+          format: double
+          description: Reciprocal Rank Fusion score (HYBRID only). Orders the results; it is not comparable with score.
+        branches:
+          type: array
+          description: Branches that retrieved the chunk (HYBRID only).
+          items:
+            $ref: '#/components/schemas/RetrievalBranch'
+
+    RetrievalBranch:
+      type: string
+      enum: [VECTOR, LEXICAL]
+
+    DegradationReason:
+      type: string
+      enum: [EMBEDDING_TIMEOUT, EMBEDDING_FAILURE, EMBEDDING_BUDGET, LEXICAL_TIMEOUT, LEXICAL_FAILURE]
 
     KnowledgeSearchResponse:
       type: object
@@ -446,6 +484,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/KnowledgeSearchHitResponse'
+        mode:
+          type: string
+          description: Retrieval strategy that produced the results (HYBRID only; absent in VECTOR mode).
+          example: HYBRID
+        degraded:
+          type: boolean
+          description: True when one branch was unavailable and the results come from the other one (HYBRID only).
+        degradationReason:
+          $ref: '#/components/schemas/DegradationReason'
+        vectorCandidates:
+          type: integer
+          minimum: 0
+          description: Candidates returned by the vector branch before fusion (HYBRID only).
+        lexicalCandidates:
+          type: integer
+          minimum: 0
+          description: Candidates returned by the lexical branch before fusion (HYBRID only).
 
     ProductSearchHitResponse:
       type: object
@@ -459,6 +514,18 @@ components:
         score:
           type: number
           format: double
+          description: >-
+            Cosine similarity with the query. With degraded=true and an EMBEDDING_* reason there is no query vector
+            and the value is 0.0: check degraded before interpreting it.
+        fusedScore:
+          type: number
+          format: double
+          description: Reciprocal Rank Fusion score (HYBRID only). Orders the results; it is not comparable with score.
+        branches:
+          type: array
+          description: Branches that retrieved the product (HYBRID only).
+          items:
+            $ref: '#/components/schemas/RetrievalBranch'
         category:
           type: [string, 'null']
           example: fashion_calcados
@@ -488,6 +555,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProductSearchHitResponse'
+        mode:
+          type: string
+          description: Retrieval strategy that produced the results (HYBRID only; absent in VECTOR mode).
+          example: HYBRID
+        degraded:
+          type: boolean
+          description: True when one branch was unavailable and the results come from the other one (HYBRID only).
+        degradationReason:
+          $ref: '#/components/schemas/DegradationReason'
+        vectorCandidates:
+          type: integer
+          minimum: 0
+          description: Candidates returned by the vector branch before fusion (HYBRID only).
+        lexicalCandidates:
+          type: integer
+          minimum: 0
+          description: Candidates returned by the lexical branch before fusion (HYBRID only).
 
     CatalogSyncState:
       type: string

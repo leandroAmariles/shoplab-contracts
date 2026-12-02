@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0](https://github.com/leandroAmariles/shoplab-contracts/compare/v1.7.0...v1.8.0) (2026-12-02)
+
+
+### Features
+
+* **openapi:** [LAB-35] add searchMode and hybrid fields to the knowledge search endpoints ([01942b2](https://github.com/leandroAmariles/shoplab-contracts/commit/01942b2442c73f5a17f2c254eca3df04779e2e68))
+
 ## [1.7.0](https://github.com/leandroAmariles/shoplab-contracts/compare/v1.6.0...v1.7.0) (2026-12-01)
 
 

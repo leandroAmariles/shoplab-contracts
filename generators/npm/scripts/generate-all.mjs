@@ -14,6 +14,7 @@ const specs = [
   { name: 'retrieval', namespace: 'retrieval', input: join(repoRoot, 'openapi/retrieval/v1/retrieval-api.yaml') },
   { name: 'eval', namespace: 'evalApi', input: join(repoRoot, 'openapi/eval/v1/eval-api.yaml') },
   { name: 'catalog', namespace: 'catalog', input: join(repoRoot, 'openapi/catalog/v1/catalog-api.yaml') },
+  { name: 'ml', namespace: 'ml', input: join(repoRoot, 'openapi/ml/v1/ml-api.yaml') },
 ];
 
 rmSync(srcDir, { recursive: true, force: true });
@@ -59,6 +60,7 @@ export * as chat from './chat/index';
 export * as retrieval from './retrieval/index';
 export * as evalApi from './eval/index';
 export * as catalog from './catalog/index';
+export * as ml from './ml/index';
 
 export type { ApiErrorResponse } from './common/model/apiErrorResponse';
 export type { HealthStatus } from './common/model/healthStatus';

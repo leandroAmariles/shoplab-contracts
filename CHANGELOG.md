@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.0](https://github.com/leandroAmariles/shoplab-contracts/compare/v1.8.0...v1.9.0) (2026-12-09)
+
+
+### Features
+
+* **openapi:** [LAB-120] add the ml-service contract ([#30](https://github.com/leandroAmariles/shoplab-contracts/issues/30)) ([432a65a](https://github.com/leandroAmariles/shoplab-contracts/commit/432a65aaf27bec4200a2ad4d02712df5b0798a1c))
+* **openapi:** add the rerank-service contract ([#32](https://github.com/leandroAmariles/shoplab-contracts/issues/32)) ([3ffa0cf](https://github.com/leandroAmariles/shoplab-contracts/commit/3ffa0cfdee45ccf5efa9455b14d63833a3286170))
+
 ## [1.8.0](https://github.com/leandroAmariles/shoplab-contracts/compare/v1.7.0...v1.8.0) (2026-12-02)
 
 

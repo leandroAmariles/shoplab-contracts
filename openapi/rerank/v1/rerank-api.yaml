@@ -1,0 +1,213 @@
+openapi: 3.1.0
+info:
+  title: ShopLab Rerank Service API
+  description: >
+    HTTP contract of rerank-service: reordering of candidate fragments with a cross-encoder, and health probes (LAB-38).
+    The service scores; it does not decide how many candidates are sent, how many are kept or what happens when it
+    fails: that is the policy of the caller.
+  version: 1.0.0
+  contact:
+    name: ShopLab Core Team
+    url: https://github.com/leandroAmariles/shoplab-contracts
+
+servers:
+  - url: /
+    description: Service base URL
+
+tags:
+  - name: Rerank
+    description: Scoring of question-fragment pairs
+  - name: Health
+    description: Liveness and readiness probes
+
+paths:
+  /rerank:
+    post:
+      tags: [Rerank]
+      summary: Score candidate fragments against a query
+      description: >
+        Returns the candidates ordered by relevance to the query, best first, each with the score the cross-encoder gave
+        it. Equal scores keep the order in which the candidates were sent. The score is the logit of the model: it only
+        orders the candidates of one request and must not be compared with other requests or with a similarity
+        threshold. The default limits are 50 candidates, 8000 characters per text, 2000 characters for the query and a
+        body of 1 MiB; a deployment may configure others.
+      operationId: rerank
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RerankRequest'
+      responses:
+        '200':
+          description: The candidates, scored and ordered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RerankResponse'
+        '413':
+          description: Body too large (SLHD_RERANK_00001).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '422':
+          description: Invalid request (SLHD_RERANK_00002). The detail names position, field and reason, never the input.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '500':
+          description: Unexpected failure (SLHD_RERANK_00004).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '503':
+          description: The model is not loaded (SLHD_RERANK_00003). Carries Retry-After.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /health/live:
+    get:
+      tags: [Health]
+      summary: Liveness probe
+      operationId: getLiveness
+      responses:
+        '200':
+          description: The process is alive.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivenessResponse'
+
+  /health/ready:
+    get:
+      tags: [Health]
+      summary: Readiness probe
+      description: UP once the model is loaded; DOWN with the reason while it is loading or if it could not be loaded.
+      operationId: getReadiness
+      responses:
+        '200':
+          description: The service can rerank.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+        '503':
+          description: The service cannot rerank.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+
+components:
+  schemas:
+    RerankRequest:
+      type: object
+      additionalProperties: false
+      required: [query, candidates]
+      properties:
+        query:
+          type: string
+          maxLength: 2000
+          description: The customer's question. Not blank.
+          example: ¿Cuánto tarda el reembolso a mi tarjeta?
+        candidates:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: The fragments to score. Their ids must be unique within the request.
+          items:
+            $ref: '#/components/schemas/Candidate'
+        topN:
+          type: integer
+          minimum: 1
+          description: Return only the best N. A value above the number of candidates returns all of them.
+    Candidate:
+      type: object
+      additionalProperties: false
+      required: [id, text]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+          example: '0'
+        text:
+          type: string
+          maxLength: 8000
+          description: The text of the fragment. Not blank. Longer than the model reads (512 tokens in all) is truncated.
+    RerankResponse:
+      type: object
+      required: [model, results]
+      properties:
+        model:
+          type: string
+          description: Name and revision of the model that scored.
+          example: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1@1427fd652930e4ba29e8149678df786c240d8825
+        results:
+          type: array
+          description: Best first.
+          items:
+            $ref: '#/components/schemas/ScoredCandidate'
+    ScoredCandidate:
+      type: object
+      required: [id, score, rank]
+      properties:
+        id:
+          type: string
+          example: '1'
+        score:
+          type: number
+          format: double
+          example: 7.42
+        rank:
+          type: integer
+          minimum: 1
+          description: Position in the answer, starting at 1.
+    LivenessResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [UP]
+    ReadinessResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [UP, DOWN]
+        model:
+          type: string
+          description: The loaded model, when UP.
+        reason:
+          type: string
+          enum: [LOADING, LOAD_FAILED]
+          description: Why the service cannot rerank, when DOWN.
+    ApiErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: >
+            SLHD_RERANK_00001 body too large, 00002 invalid request, 00003 model unavailable, 00004 internal error.
+          example: SLHD_RERANK_00002
+        message:
+          type: string
+          example: Invalid request
+        detail:
+          type:
+            - string
+            - 'null'
+          example: 'candidates[1].text: must not be blank'

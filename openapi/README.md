@@ -12,6 +12,7 @@ Este directorio contiene las especificaciones OpenAPI 3.1.0 autoritativas de las
 | `eval` | `openapi/eval/v1/eval-api.yaml` | Activo |
 | `catalog` | `openapi/catalog/v1/catalog-api.yaml` | Activo (LAB-113) |
 | `ml` | `openapi/ml/v1/ml-api.yaml` | Activo (LAB-120) |
+| `rerank` | `openapi/rerank/v1/rerank-api.yaml` | Activo (LAB-38) |
 
 ## Regla de nacimiento para servicios futuros (`catalog`, `orders`, `tickets`)
 
